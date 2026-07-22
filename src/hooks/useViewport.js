@@ -244,7 +244,7 @@ export function useViewport(activeId, useServer = isServerMode) {
   // Zoom centered on a given cursor X position (pixels)
   const zoomAt = useCallback((cursorX, factor) => {
     setViewport(prev => {
-      const { viewStart, viewEnd } = prev;
+      const { viewStart, viewEnd, tlHeight } = prev;
       const w = svgWidthRef.current;
       const timeAtCursor = xToT(cursorX, viewStart, viewEnd, w);
       const duration = viewEnd - viewStart;
@@ -252,18 +252,18 @@ export function useViewport(activeId, useServer = isServerMode) {
       const ratio = cursorX / w;
       const newStart = timeAtCursor - ratio * newDuration;
       const newEnd = newStart + newDuration;
-      return clamp(newStart, newEnd);
+      return { ...clamp(newStart, newEnd), tlHeight };
     });
   }, [clamp]);
 
   // Pan by a delta in pixels
   const panBy = useCallback((deltaPx) => {
     setViewport(prev => {
-      const { viewStart, viewEnd } = prev;
+      const { viewStart, viewEnd, tlHeight } = prev;
       const w = svgWidthRef.current;
       const msPerPx = (viewEnd - viewStart) / w;
       const deltaMs = deltaPx * msPerPx;
-      return { viewStart: viewStart + deltaMs, viewEnd: viewEnd + deltaMs };
+      return { viewStart: viewStart + deltaMs, viewEnd: viewEnd + deltaMs, tlHeight };
     });
   }, []);
 
@@ -286,7 +286,7 @@ export function useViewport(activeId, useServer = isServerMode) {
   const goToday = useCallback(() => {
     setViewport(prev => {
       const duration = prev.viewEnd - prev.viewStart;
-      return clamp(NOW - duration / 2, NOW + duration / 2);
+      return { ...clamp(NOW - duration / 2, NOW + duration / 2), tlHeight: prev.tlHeight };
     });
   }, [clamp]);
 
@@ -309,7 +309,7 @@ export function useViewport(activeId, useServer = isServerMode) {
 
   const recallPosition = useCallback(() => {
     const saved = useServer ? savedPositionRef.current : loadSavedPosition(activeId);
-    if (saved) setViewport(clamp(saved.viewStart, saved.viewEnd));
+    if (saved) setViewport(prev => ({ ...clamp(saved.viewStart, saved.viewEnd), tlHeight: prev.tlHeight }));
   }, [activeId, clamp, useServer]);
 
   const setTimelineHeight = useCallback((tlHeight) => {
